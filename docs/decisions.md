@@ -7,3 +7,4 @@
 | D3 | 2026-12-05 | PuLP 4.x with CBC via `pulp[cbc]` extra; PuLP 3.x API not used | PuLP 4 removed the bundled CBC and changed the modelling API |
 | D4 | 2026-12-05 | Node 24 LTS (Homebrew node@24) | Node 20 is end-of-life |
 | D5 | 2026-12-05 | Requirements spec v0.2 frozen | Phase 0 complete |
+| D6 | 2026-12-05 | Next 16 + React 19 + R3F 9 + Drei 10 + motion; app/ at frontend root | Verified compatible via npm ls; R3F smoke test renders |
