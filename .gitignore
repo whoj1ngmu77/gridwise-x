@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+# Node / Next
+node_modules/
+.next/
+# Env & secrets
+.env*
+!.env.example
+# Data & runs
+*.sqlite
+data/raw/
+# OS / editor
+.DS_Store
+.vscode/

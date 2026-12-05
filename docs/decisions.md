@@ -1,0 +1,9 @@
+# Decision Log
+
+| # | Date | Decision | Reason |
+|---|------|----------|--------|
+| D1 | 2026-12-05 | Python 3.12 in conda env `gridwise`; packages via pip only | Stable arm64 wheels; requirements.txt stays the single source of truth for deployment |
+| D2 | 2026-12-05 | Always use `python -m pip` | Plain `pip` resolved to a separate Python 3.10 install |
+| D3 | 2026-12-05 | PuLP 4.x with CBC via `pulp[cbc]` extra; PuLP 3.x API not used | PuLP 4 removed the bundled CBC and changed the modelling API |
+| D4 | 2026-12-05 | Node 24 LTS (Homebrew node@24) | Node 20 is end-of-life |
+| D5 | 2026-12-05 | Requirements spec v0.2 frozen | Phase 0 complete |
