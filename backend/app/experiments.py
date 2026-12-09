@@ -16,6 +16,7 @@ from app.agents.prediction_agent import PredictionAgent
 from app.agents.renewable_agent import RenewableAgent
 from app.electrical.constraints import StepLimits
 from app.optimization.baselines import BASELINES
+from app.optimization.lp import DEFAULT_WEIGHTS, LPWeights
 from app.optimization.lp_scheduler import LPScheduler, declared_deadlines, oracle_deadlines
 from app.prediction.conformal import SplitConformal
 from app.prediction.dataset import make_splits
@@ -40,6 +41,26 @@ def train_prediction(seed: int = 2026) -> SplitConformal:
     return SplitConformal(rf, 0.1, "log").calibrate(s["calib"])
 
 
+def make_lpu(
+    sc: Scenario, limits: StepLimits, cp: SplitConformal, weights: LPWeights = DEFAULT_WEIGHTS
+) -> Coordinator:
+    """LP-U: the full agent pipeline (prediction interval -> LP -> Guardian)."""
+    return Coordinator(
+        PredictionAgent(cp, context=sc.context),
+        RenewableAgent(lambda k: limits.solar_available_kw),
+        GridGuardian(limits.grid_max_kw),
+        weights,
+    )
+
+
+def paired(df, a: str, b: str, metric: str = "unmet_kwh") -> tuple[float, float, float, float]:
+    """Mean and 95 % CI of per-scenario (a - b), plus % of scenarios where a is better/worse."""
+    wide = df.pivot_table(index="seed", columns="method", values=metric)
+    d = wide[a] - wide[b]
+    ci = 1.96 * d.std(ddof=1) / len(d) ** 0.5 if len(d) > 1 else 0.0
+    return float(d.mean()), float(ci), (d < -1e-6).mean() * 100, (d > 1e-6).mean() * 100
+
+
 def _schedulers(sc: Scenario, limits: StepLimits, cp: SplitConformal, solver: str) -> dict:
     point_agent = PredictionAgent(cp, context=sc.context)
 
@@ -51,11 +72,7 @@ def _schedulers(sc: Scenario, limits: StepLimits, cp: SplitConformal, solver: st
     lp = {
         "LP-D": LPScheduler(declared_deadlines, **kw),
         "LP-P": LPScheduler(point_only, **kw),
-        "LP-U": Coordinator(
-            PredictionAgent(cp, context=sc.context),
-            RenewableAgent(lambda k: limits.solar_available_kw),
-            GridGuardian(limits.grid_max_kw),
-        ),
+        "LP-U": make_lpu(sc, limits, cp),
         "LP-O": LPScheduler(oracle_deadlines(sc.actual_departure_h), **kw),
     }
     for sched in lp.values():
@@ -77,6 +94,7 @@ def run_experiment(
     seeds: range,
     solver: str = "cbc",
     progress: Callable[[str], None] = print,
+    schedulers_fn: Callable[..., dict] = _schedulers,
 ) -> None:
     done = set()
     if out_csv.exists():
@@ -101,7 +119,7 @@ def run_experiment(
                     continue
                 sc = random_scenario(seed, sigma)
                 rows = []
-                for name, sched in _schedulers(sc, limits, cp, solver).items():
+                for name, sched in schedulers_fn(sc, limits, cp, solver).items():
                     r = run_simulation(
                         sc.specs, sched, name, limits, departures_h=sc.actual_departure_h
                     )

@@ -117,3 +117,22 @@ def test_both_solvers_reach_the_same_optimum(solver):
 def test_unknown_solver_is_rejected():
     with pytest.raises(ValueError):
         solve_lp(fresh_states(), deadlines(1.0, 1.0), 0, 50.0, 15.0, DT_H, solver="gurobi")
+
+
+def test_urgency_serves_the_earlier_deadline_first():
+    """Same need, 10 kW for both: with urgency, the car due at step 24 charges first."""
+    from dataclasses import replace
+
+    from app.optimization.lp import DEFAULT_WEIGHTS
+
+    base = SPECS[3]  # an AC car
+    a = base.model_copy(update={"ev_id": "A", "capacity_kwh": 60.0, "initial_soc_pct": 20.0,
+                                "target_soc_pct": 35.0})  # fmt: skip
+    b = a.model_copy(update={"ev_id": "B"})
+    states = [EVState.from_spec(a), EVState.from_spec(b)]
+    dl = {"A": DeadlineSteps(24, 24, 24), "B": DeadlineSteps(36, 36, 36)}
+    w = replace(DEFAULT_WEIGHTS, urgency=0.5)
+    r = solve_lp(states, dl, 0, 10.0, 0.0, DT_H, w, "cbc")
+    assert r.allocation_kw["A"] == pytest.approx(10.0, abs=1e-5)
+    assert r.allocation_kw["B"] == pytest.approx(0.0, abs=1e-5)
+    assert sum(r.shortfall_conservative_kwh.values()) == pytest.approx(0.0, abs=1e-6)

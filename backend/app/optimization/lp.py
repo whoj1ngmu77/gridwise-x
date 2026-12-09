@@ -6,6 +6,7 @@ Decision variables (k = step offset from now, i = EV):
   z       worst normalised conservative shortfall  G     peak grid import (kW)
 
   min  1000*sum(u) + 100*sum(v) + 10*z + sum(Pg)*dt + 0.1*G + 0.05 * sum(k * P)
+       + wU * sum(k / tau_i * P)   (urgency, D10: earlier conservative deadline -> served first)
   O1   sum_{k<tau} eta*P*dt + u_i >= E_req,i
   O2   sum_{k<nu}  eta*P*dt + v_i >= E_req,i
   O3   sum_{k<H}   eta*P*dt       <= E_req,i      (no overcharging)
@@ -53,6 +54,7 @@ class LPWeights:
     grid_energy: float = 1.0  # w4, per kWh imported
     peak: float = 0.1  # w5, per kW of peak import (D8: energy-first)
     early: float = 0.05  # prefers charging sooner, hedging early departures (D8)
+    urgency: float = 0.0  # EDF-like ordering: cost k / tau_i per kW (D10); 0 = off
 
 
 DEFAULT_WEIGHTS = LPWeights()  # energy-first (decision D8)
@@ -116,6 +118,11 @@ def solve_lp(
         + weights.peak * G
         + weights.early * pulp.lpSum(k * var for (_, k), var in P.items())
     )
+    if weights.urgency > 0:  # added only when on, so the default LP is unchanged
+        prob.setObjective(
+            prob.objective
+            + weights.urgency * pulp.lpSum(k / rel[ev][0] * var for (ev, k), var in P.items())
+        )
     for k in range(horizon):  # E2 power balance, O5 peak
         prob += (
             pulp.lpSum(var for (_, kk), var in P.items() if kk == k) == Pg[k] + Ps[k],
