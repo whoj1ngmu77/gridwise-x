@@ -1,0 +1,56 @@
+
+grid 20 kW + 15 kW solar · sigma 0.0 · 100 scenarios (SIMULATED)
+method                  unmet kWh     vs EDF (paired)  EVs met %   Jain
+B1-uncontrolled      21.72 ± 3.38       +12.08 ± 1.44        59.8  0.929
+B2-equal-share       27.08 ± 3.55       +17.44 ± 1.80        65.4  0.894
+B3-EDF                9.63 ± 2.64        +0.00 ± 0.00        81.6  0.972
+LP-D                 10.98 ± 2.63        +1.35 ± 0.50        73.4  0.972
+LP-P                 10.44 ± 2.68        +0.81 ± 0.40        74.8  0.973
+LP-U                 10.17 ± 2.63        +0.53 ± 0.30        75.6  0.972
+LP-O                  9.75 ± 2.66        +0.12 ± 0.25        78.8  0.976
+
+grid 20 kW + 15 kW solar · sigma 0.1 · 100 scenarios (SIMULATED)
+method                  unmet kWh     vs EDF (paired)  EVs met %   Jain
+B1-uncontrolled      21.05 ± 3.28       +11.57 ± 1.58        60.6  0.930
+B2-equal-share       26.25 ± 3.45       +16.77 ± 2.02        66.0  0.900
+B3-EDF                9.47 ± 2.83        +0.00 ± 0.00        83.6  0.962
+LP-D                 11.35 ± 2.80        +1.88 ± 0.67        75.0  0.962
+LP-P                 11.07 ± 2.78        +1.59 ± 0.62        75.4  0.961
+LP-U                 10.45 ± 2.84        +0.98 ± 0.54        77.6  0.960
+LP-O                  9.57 ± 2.83        +0.10 ± 0.36        81.0  0.964
+
+grid 20 kW + 15 kW solar · sigma 0.2 · 100 scenarios (SIMULATED)
+method                  unmet kWh     vs EDF (paired)  EVs met %   Jain
+B1-uncontrolled      20.75 ± 3.19       +11.36 ± 1.54        61.6  0.930
+B2-equal-share       26.00 ± 3.36       +16.61 ± 2.03        65.8  0.900
+B3-EDF                9.39 ± 2.77        +0.00 ± 0.00        84.8  0.961
+LP-D                 11.89 ± 2.66        +2.50 ± 0.82        74.4  0.958
+LP-P                 11.57 ± 2.65        +2.18 ± 0.76        75.0  0.959
+LP-U                 10.46 ± 2.74        +1.07 ± 0.53        77.4  0.958
+LP-O                  8.88 ± 2.63        -0.51 ± 0.75        81.2  0.970
+
+grid 20 kW + 15 kW solar · sigma 0.3 · 100 scenarios (SIMULATED)
+method                  unmet kWh     vs EDF (paired)  EVs met %   Jain
+B1-uncontrolled      20.58 ± 3.15       +10.77 ± 1.45        60.6  0.928
+B2-equal-share       25.72 ± 3.31       +15.91 ± 1.96        67.8  0.899
+B3-EDF                9.81 ± 2.72        +0.00 ± 0.00        82.8  0.958
+LP-D                 12.59 ± 2.63        +2.78 ± 0.90        73.2  0.951
+LP-P                 12.20 ± 2.63        +2.38 ± 0.87        73.2  0.953
+LP-U                 10.99 ± 2.68        +1.18 ± 0.57        75.6  0.954
+LP-O                  8.80 ± 2.56        -1.01 ± 0.94        80.8  0.971
+
+grid 20 kW + 15 kW solar · sigma 0.4 · 100 scenarios (SIMULATED)
+method                  unmet kWh     vs EDF (paired)  EVs met %   Jain
+B1-uncontrolled      20.95 ± 3.08        +9.82 ± 1.34        61.8  0.925
+B2-equal-share       25.67 ± 3.28       +14.54 ± 1.86        67.4  0.897
+B3-EDF               11.13 ± 2.81        +0.00 ± 0.00        81.2  0.956
+LP-D                 13.81 ± 2.68        +2.68 ± 1.05        72.6  0.943
+LP-P                 13.44 ± 2.69        +2.31 ± 0.98        72.8  0.946
+LP-U                 12.15 ± 2.68        +1.02 ± 0.79        74.0  0.948
+LP-O                  8.79 ± 2.53        -2.34 ± 1.21        79.6  0.974
+
+RQ4 · LP solve time per 5-min step (ms), median of per-run p50 / p95:
+  LP-D   p50    35.6   p95    38.8   solver cbc   fallbacks 0
+  LP-O   p50    35.5   p95    39.1   solver cbc   fallbacks 0
+  LP-P   p50    35.6   p95    39.1   solver cbc   fallbacks 0
+  LP-U   p50    37.0   p95    40.8   solver cbc   fallbacks 0
