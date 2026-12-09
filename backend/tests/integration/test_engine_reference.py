@@ -43,7 +43,7 @@ def test_early_departure_ev1_leaves_hand_derived_shortfall():
 
 
 def test_engine_rejects_schedule_that_breaks_e1():
-    def greedy(active, capacity_kw, dt_h):
+    def greedy(active, capacity_kw, dt_h, k):
         return {s.spec.ev_id: 100.0 for s in active}  # above every charger rating
 
     with pytest.raises(SimulationError) as err:

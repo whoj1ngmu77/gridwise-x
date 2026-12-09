@@ -14,7 +14,9 @@ from collections.abc import Callable, Sequence
 
 from app.electrical.battery import EVState
 
-Scheduler = Callable[[Sequence[EVState], float, float], dict[str, float]]
+# A scheduler gets the EVs that can charge now, the facility capacity (kW), the step
+# length (h) and the current step index k, and returns kW per EV for this step.
+Scheduler = Callable[[Sequence[EVState], float, float, int], dict[str, float]]
 
 
 def request_kw(state: EVState, dt_h: float) -> float:
@@ -23,7 +25,9 @@ def request_kw(state: EVState, dt_h: float) -> float:
     return min(state.spec.max_power_kw, needed_kw)
 
 
-def uncontrolled(active: Sequence[EVState], capacity_kw: float, dt_h: float) -> dict[str, float]:
+def uncontrolled(
+    active: Sequence[EVState], capacity_kw: float, dt_h: float, k: int = 0
+) -> dict[str, float]:
     """B1: every EV draws its request; if the total exceeds capacity, all are
     scaled down by the same factor (like a facility-level current limit)."""
     requests = {s.spec.ev_id: request_kw(s, dt_h) for s in active}
@@ -32,7 +36,9 @@ def uncontrolled(active: Sequence[EVState], capacity_kw: float, dt_h: float) -> 
     return {ev_id: p * scale for ev_id, p in requests.items()}
 
 
-def equal_share(active: Sequence[EVState], capacity_kw: float, dt_h: float) -> dict[str, float]:
+def equal_share(
+    active: Sequence[EVState], capacity_kw: float, dt_h: float, k: int = 0
+) -> dict[str, float]:
     """B2: split capacity equally; power an EV cannot use is redistributed
     to the others (water-filling)."""
     requests = sorted((request_kw(s, dt_h), s.spec.ev_id) for s in active)
@@ -46,7 +52,7 @@ def equal_share(active: Sequence[EVState], capacity_kw: float, dt_h: float) -> d
 
 
 def earliest_deadline_first(
-    active: Sequence[EVState], capacity_kw: float, dt_h: float
+    active: Sequence[EVState], capacity_kw: float, dt_h: float, k: int = 0
 ) -> dict[str, float]:
     """B3: serve EVs in order of DECLARED departure (ties by id), each up to
     its request, until capacity runs out."""

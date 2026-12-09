@@ -82,7 +82,7 @@ def run_simulation(
         active = [
             st for ev_id, st in states.items() if k in windows[ev_id] and not st.is_target_reached()
         ]
-        allocation = scheduler(active, capacity_kw, dt_h) if active else {}
+        allocation = scheduler(active, capacity_kw, dt_h, k) if active else {}
         supply = dispatch_supply(sum(allocation.values()), limits.solar_available_kw)
         violations = check_step(allocation, {a.spec.ev_id: a.spec for a in active}, supply, limits)
         if violations:

@@ -1,0 +1,83 @@
+"""LP tests. The first is cross-checked against an independent SciPy/HiGHS model
+from Phase 0 (minimum total conservative shortfall 6.27 kWh, EV-1 short 1.125 kWh)."""
+
+import pytest
+
+from app.electrical.battery import EVState
+from app.electrical.constraints import StepLimits, check_step, dispatch_supply
+from app.optimization.lp import LPError, solve_lp
+from app.simulation.scenarios import reference_ev_specs
+from app.simulation.timegrid import DT_H, DeadlineSteps, deadlines_from_interval
+
+SPECS = reference_ev_specs()
+LIMITS = StepLimits(grid_max_kw=50.0, solar_available_kw=15.0)
+
+
+def fresh_states() -> list[EVState]:
+    return [EVState.from_spec(s) for s in SPECS]
+
+
+def deadlines(lower: float, upper: float) -> dict[str, DeadlineSteps]:
+    """Illustrative interval [lower*stay, upper*stay] around each declared stay."""
+    return {
+        s.ev_id: deadlines_from_interval(
+            lower * s.declared_departure_h, s.declared_departure_h, upper * s.declared_departure_h
+        )
+        for s in SPECS
+    }
+
+
+def solve(dl, states=None):
+    return solve_lp(states or fresh_states(), dl, 0, 50.0, 15.0, DT_H)
+
+
+def test_matches_independent_phase0_check():
+    r = solve(deadlines(0.75, 1.25))
+    assert r.status == "Optimal"
+    assert sum(r.shortfall_conservative_kwh.values()) == pytest.approx(6.2685, abs=1e-3)
+    assert r.shortfall_conservative_kwh["EV-1"] == pytest.approx(1.125, abs=1e-6)  # by hand
+    assert r.fairness_z == pytest.approx(4.844 / 37.5, abs=1e-3)
+
+
+def test_declared_deadlines_are_fully_feasible():
+    r = solve(deadlines(1.0, 1.0))
+    assert sum(r.shortfall_conservative_kwh.values()) == pytest.approx(0.0, abs=1e-6)
+    assert sum(r.shortfall_nominal_kwh.values()) == pytest.approx(0.0, abs=1e-6)
+
+
+def test_every_planned_step_respects_e1_to_e4():
+    r = solve(deadlines(0.75, 1.25))
+    specs = {s.ev_id: s for s in SPECS}
+    for k in range(len(r.grid_kw)):
+        alloc = {ev: plan[k] for ev, plan in r.plan_kw.items()}
+        supply = dispatch_supply(sum(alloc.values()), LIMITS.solar_available_kw)
+        assert check_step(alloc, specs, supply, LIMITS, tol_kw=1e-5) == []
+
+
+def test_plan_never_overcharges():
+    r = solve(deadlines(0.75, 1.25))
+    for s in fresh_states():
+        stored = sum(r.plan_kw[s.spec.ev_id]) * s.spec.efficiency * DT_H
+        assert stored <= s.energy_required_kwh() + 1e-5
+
+
+def test_full_ev_gets_no_power():
+    states = fresh_states()
+    ev4 = states[3]
+    for _ in range(7):
+        ev4.apply_charging(22, DT_H)
+    ev4.apply_charging(6.0, DT_H)  # now exactly at target
+    r = solve(deadlines(1.0, 1.0), states)
+    assert r.allocation_kw["EV-4"] == 0.0
+
+
+def test_solar_is_used_before_grid():
+    only_ev4 = [EVState.from_spec(SPECS[3])]  # needs 13.3 kWh facility-side over 18 steps
+    r = solve_lp(only_ev4, deadlines(1.0, 1.0), 0, 50.0, 15.0, DT_H)
+    assert sum(r.grid_kw) == pytest.approx(0.0, abs=1e-6)
+
+
+def test_deadline_in_the_past_is_rejected():
+    bad = {s.ev_id: DeadlineSteps(0, 12, 15) for s in SPECS}
+    with pytest.raises(LPError):
+        solve(bad)
