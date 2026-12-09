@@ -5,7 +5,7 @@ Decision variables (k = step offset from now, i = EV):
   u[i]    shortfall at the conservative deadline   v[i]  shortfall at the nominal deadline
   z       worst normalised conservative shortfall  G     peak grid import (kW)
 
-  min  1000*sum(u) + 100*sum(v) + 10*z + sum(Pg)*dt + G + 1e-4 * sum(k * P)
+  min  1000*sum(u) + 100*sum(v) + 10*z + sum(Pg)*dt + 0.1*G + 0.05 * sum(k * P)
   O1   sum_{k<tau} eta*P*dt + u_i >= E_req,i
   O2   sum_{k<nu}  eta*P*dt + v_i >= E_req,i
   O3   sum_{k<H}   eta*P*dt       <= E_req,i      (no overcharging)
@@ -39,11 +39,12 @@ class LPWeights:
     nominal: float = 100.0  # w2, per kWh short at the nominal deadline
     fairness: float = 10.0  # w3, on z
     grid_energy: float = 1.0  # w4, per kWh imported
-    peak: float = 1.0  # w5, per kW of peak import
-    early: float = 1e-4  # epsilon, prefers charging sooner
+    peak: float = 0.1  # w5, per kW of peak import (D8: energy-first)
+    early: float = 0.05  # prefers charging sooner, hedging early departures (D8)
 
 
-DEFAULT_WEIGHTS = LPWeights()
+DEFAULT_WEIGHTS = LPWeights()  # energy-first (decision D8)
+PEAK_AWARE_WEIGHTS = LPWeights(peak=1.0, early=1e-4)  # spec v0.2 original weights
 
 
 @dataclass(frozen=True)

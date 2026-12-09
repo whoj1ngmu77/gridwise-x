@@ -9,3 +9,4 @@
 | D5 | 2026-12-05 | Requirements spec v0.2 frozen | Phase 0 complete |
 | D6 | 2026-12-05 | Next 16 + React 19 + R3F 9 + Drei 10 + motion; app/ at frontend root | Verified compatible via npm ls; R3F smoke test renders |
 | D7 | 2026-12-09 | Conformal scores on the log scale, |ln(y/ŷ)|, instead of spec A7's absolute |y − ŷ| | Same guarantee; absolute intervals were 3.6 h wide for 1 h shoppers and covered commuters only 78.5 % (coverage_sweep) |
+| D8 | 2026-12-09 | Energy-first LP weights by default (early 0.05, peak 0.1); spec weights kept as PEAK_AWARE_WEIGHTS | Peak shaving spreads charging toward deadlines and roughly doubled unmet energy under early departures (15-draw pilot, sigma 0.3); trade-off to be swept in Phase 6 |
