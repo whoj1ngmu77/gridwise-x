@@ -34,6 +34,7 @@ class Coordinator:
         self.renewable = renewable
         self.guardian = guardian
         self.weights = weights
+        self.solver = "auto"  # pin "cbc" or "highs" for reproducible experiments
         self.log: list[LogEntry] = []
         self.fallbacks = 0
         self.solve_ms: list[float] = []
@@ -75,6 +76,7 @@ class Coordinator:
                 solar.available_kw,
                 dt_h,
                 self.weights,
+                self.solver,
             )
             allocation = r.allocation_kw
             self.solve_ms.append(r.solve_ms)

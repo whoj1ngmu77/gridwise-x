@@ -59,6 +59,7 @@ class LPScheduler:
         self.deadline_fn = deadline_fn
         self.limits = limits
         self.weights = weights
+        self.solver = "auto"  # "auto" | "highs" | "cbc" (pin it for reproducible experiments)
         self.solve_ms: list[float] = []
         self.fallbacks = 0
         self.promotions = 0
@@ -81,6 +82,7 @@ class LPScheduler:
                 self.limits.solar_available_kw,
                 dt_h,
                 self.weights,
+                self.solver,
             )
         except LPError:
             self.fallbacks += 1
