@@ -1,0 +1,37 @@
+
+grid 20 kW · sigma 0.0 · 100 paired scenarios
+    LP-U − LP-D     -0.81 ± 0.42 kWh *  better in  40%  worse in  16%
+    LP-U − LP-P     -0.28 ± 0.34 kWh    better in  24%  worse in  20%
+    LP-P − LP-D     -0.54 ± 0.32 kWh *  better in  44%  worse in  12%
+    LP-O − LP-U     -0.41 ± 0.27 kWh *  better in  32%  worse in   8%
+    LP-U − B3-EDF   +0.53 ± 0.30 kWh *  better in   7%  worse in  31%
+
+grid 20 kW · sigma 0.1 · 100 paired scenarios
+    LP-U − LP-D     -0.90 ± 0.55 kWh *  better in  42%  worse in  17%
+    LP-U − LP-P     -0.61 ± 0.52 kWh *  better in  32%  worse in  17%
+    LP-P − LP-D     -0.29 ± 0.48 kWh    better in  41%  worse in  18%
+    LP-O − LP-U     -0.89 ± 0.56 kWh *  better in  28%  worse in   9%
+    LP-U − B3-EDF   +0.98 ± 0.54 kWh *  better in   6%  worse in  32%
+
+grid 20 kW · sigma 0.2 · 100 paired scenarios
+    LP-U − LP-D     -1.43 ± 0.70 kWh *  better in  40%  worse in  18%
+    LP-U − LP-P     -1.11 ± 0.71 kWh *  better in  33%  worse in  15%
+    LP-P − LP-D     -0.32 ± 0.53 kWh    better in  33%  worse in  20%
+    LP-O − LP-U     -1.59 ± 0.84 kWh *  better in  34%  worse in   9%
+    LP-U − B3-EDF   +1.07 ± 0.53 kWh *  better in   7%  worse in  34%
+
+grid 20 kW · sigma 0.3 · 100 paired scenarios
+    LP-U − LP-D     -1.60 ± 0.77 kWh *  better in  42%  worse in  23%
+    LP-U − LP-P     -1.21 ± 0.80 kWh *  better in  38%  worse in  25%
+    LP-P − LP-D     -0.40 ± 0.53 kWh    better in  36%  worse in  20%
+    LP-O − LP-U     -2.19 ± 0.98 kWh *  better in  46%  worse in   6%
+    LP-U − B3-EDF   +1.18 ± 0.57 kWh *  better in  10%  worse in  41%
+
+grid 20 kW · sigma 0.4 · 100 paired scenarios
+    LP-U − LP-D     -1.66 ± 0.79 kWh *  better in  47%  worse in  23%
+    LP-U − LP-P     -1.29 ± 0.81 kWh *  better in  42%  worse in  26%
+    LP-P − LP-D     -0.37 ± 0.52 kWh    better in  40%  worse in  22%
+    LP-O − LP-U     -3.36 ± 1.16 kWh *  better in  48%  worse in   5%
+    LP-U − B3-EDF   +1.02 ± 0.79 kWh *  better in  16%  worse in  38%
+
+* = 95 % CI excludes 0
