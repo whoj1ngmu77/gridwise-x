@@ -8,6 +8,8 @@ sessions) it falls back to the declared stay with a wide default interval
 [0.5, 1.5] x stay and says so in fallback_used (spec v0.2, section A7).
 """
 
+from collections.abc import Mapping
+
 import pandas as pd
 
 from app.agents.messages import DepartureEstimate
@@ -24,12 +26,15 @@ class PredictionAgent:
         conformal: SplitConformal | None,
         clock_arrival_h: float = 9.0,
         weekday: int = 2,
+        context: Mapping[str, tuple[float, int]] | None = None,
     ):
-        """clock_arrival_h / weekday: calendar context for scenarios whose EVSpec
-        times are relative (the reference scenario starts at t = 0)."""
+        """Calendar context, because EVSpec times are relative to the scenario start:
+        context[ev_id] = (clock arrival hour, weekday) per car; otherwise the default
+        clock_arrival_h / weekday is used for every car (reference scenario)."""
         self.conformal = conformal
         self.clock_arrival_h = clock_arrival_h
         self.weekday = weekday
+        self.context = dict(context or {})
         self._cache: dict[str, DepartureEstimate] = {}
 
     def estimate(self, spec: EVSpec) -> DepartureEstimate:
@@ -51,11 +56,12 @@ class PredictionAgent:
                 n_calib=0 if cp is None else cp.n_calib,
                 fallback_used=True,
             )
+        clock_h, weekday = self.context.get(spec.ev_id, (self.clock_arrival_h, self.weekday))
         row = pd.DataFrame(
             [
                 {
-                    "arrival_h": self.clock_arrival_h,
-                    "weekday": self.weekday,
+                    "arrival_h": clock_h,
+                    "weekday": weekday,
                     "declared_stay_h": stay_h,
                     "energy_kwh": spec.target_energy_kwh
                     - spec.capacity_kwh * spec.initial_soc_pct / 100,

@@ -3,4 +3,4 @@ uvicorn[standard]>=0.30
 numpy>=2.0
 pandas>=2.2
 scikit-learn>=1.5
-pulp[cbc]>=4.3
+pulp[cbc,highs]>=4.3

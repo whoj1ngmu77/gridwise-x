@@ -29,6 +29,18 @@ from app.simulation.timegrid import DeadlineSteps
 CLEANUP_TOL_KW = 1e-5  # solver round-off we may clean; anything larger is an error
 
 
+def make_solver(name: str = "auto") -> pulp.LpSolver:
+    """HiGHS runs inside Python (fast); CBC starts a new process per solve (slower).
+    "auto" picks HiGHS when installed (pulp[highs]), else CBC. Same LP, same optimum."""
+    if name == "auto":
+        name = "highs" if pulp.HiGHS(msg=False).available() else "cbc"
+    if name == "highs":
+        return pulp.HiGHS(msg=False)
+    if name == "cbc":
+        return pulp.COIN_CMD(msg=False)
+    raise ValueError(f"unknown solver {name!r}: use 'auto', 'highs' or 'cbc'")
+
+
 class LPError(RuntimeError):
     """The solver did not return an optimal solution, or returned an invalid one."""
 
@@ -70,6 +82,7 @@ def solve_lp(
     solar_kw: float,
     dt_h: float,
     weights: LPWeights = DEFAULT_WEIGHTS,
+    solver: str = "auto",
 ) -> LPResult:
     """Build and solve the LP from step k_now; deadlines are absolute step indices."""
     needy = [s for s in states if s.energy_required_kwh() > ENERGY_TOL_KWH]
@@ -118,7 +131,7 @@ def solve_lp(
         prob += (u[ev] <= e_req * z, f"O4_{i}")
 
     start = time.perf_counter()
-    stats = prob.solve(pulp.COIN_CMD(msg=False))
+    stats = prob.solve(make_solver(solver))
     solve_ms = 1000 * (time.perf_counter() - start)
     if stats.status != pulp.constants.LpSolveStatus.Optimal:
         raise LPError(f"solver status: {stats.status_str}")

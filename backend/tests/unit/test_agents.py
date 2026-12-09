@@ -79,3 +79,20 @@ def test_guardian_approves_valid_and_rejects_invalid_steps():
     bad = guardian.validate({"EV-3": 25.0}, SPECS, solar_kw=15.0)  # AC charger is 22 kW
     assert ok.approved and ok.violations == []
     assert not bad.approved and bad.violations[0].constraint == "E1"
+
+
+def test_prediction_agent_uses_each_cars_own_calendar_context():
+    seen = []
+
+    class RecordingPredictor:
+        def predict(self, df):
+            seen.append((float(df["arrival_h"].iloc[0]), int(df["weekday"].iloc[0])))
+            return df["declared_stay_h"].to_numpy(dtype=float)
+
+    cp = SplitConformal(RecordingPredictor(), 0.1, "log")
+    cp.calibrate(generate_sessions(100, 0.2, seed=2))
+    seen.clear()
+    agent = PredictionAgent(cp, context={"EV-1": (17.5, 6)})
+    agent.estimate(SPECS["EV-1"])
+    agent.estimate(SPECS["EV-2"])  # no context -> defaults
+    assert seen == [(17.5, 6), (9.0, 2)]

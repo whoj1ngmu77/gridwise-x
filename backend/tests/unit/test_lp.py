@@ -1,6 +1,7 @@
 """LP tests. The first is cross-checked against an independent SciPy/HiGHS model
 from Phase 0 (minimum total conservative shortfall 6.27 kWh, EV-1 short 1.125 kWh)."""
 
+import pulp
 import pytest
 
 from app.electrical.battery import EVState
@@ -90,3 +91,29 @@ def test_deadline_in_the_past_is_rejected():
     bad = {s.ev_id: DeadlineSteps(0, 12, 15) for s in SPECS}
     with pytest.raises(LPError):
         solve(bad)
+
+
+HIGHS_MISSING = not pulp.HiGHS(msg=False).available()
+
+
+@pytest.mark.parametrize(
+    "solver",
+    [
+        "cbc",
+        pytest.param(
+            "highs",
+            marks=pytest.mark.skipif(HIGHS_MISSING, reason="highspy not installed (optional)"),
+        ),
+    ],
+)
+def test_both_solvers_reach_the_same_optimum(solver):
+    r = solve_lp(
+        fresh_states(), deadlines(0.75, 1.25), 0, 50.0, 15.0, DT_H, PEAK_AWARE_WEIGHTS, solver
+    )
+    assert r.status == "Optimal"
+    assert sum(r.shortfall_conservative_kwh.values()) == pytest.approx(6.2685, abs=1e-3)
+
+
+def test_unknown_solver_is_rejected():
+    with pytest.raises(ValueError):
+        solve_lp(fresh_states(), deadlines(1.0, 1.0), 0, 50.0, 15.0, DT_H, solver="gurobi")
