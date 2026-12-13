@@ -34,7 +34,13 @@ export default function Home() {
           gridMax={run.meta?.grid_kw ?? 20}
           solarMax={run.meta?.solar_kw ?? 15}
         />
-        <div style={{ position: "absolute", top: 18, left: 22, pointerEvents: "none" }}>
+        <div
+          style={{
+            position: "absolute", top: 16, left: 16, pointerEvents: "none", padding: "12px 16px",
+            borderRadius: 14, background: "rgba(6,9,18,0.72)", backdropFilter: "blur(8px)",
+            border: "1px solid rgba(148,163,184,0.2)", boxShadow: "0 8px 30px rgba(15,23,42,0.25)",
+          }}
+        >
           <div style={{ fontSize: 22, fontWeight: 800, letterSpacing: 0.5,
                         background: "linear-gradient(90deg,#22d3ee,#a78bfa,#f472b6)",
                         WebkitBackgroundClip: "text", color: "transparent" }}>
