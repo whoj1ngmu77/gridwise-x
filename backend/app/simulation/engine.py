@@ -36,6 +36,8 @@ class StepRecord:
     k: int
     allocation_kw: dict[str, float]
     supply: SupplyDispatch
+    soc_pct: dict[str, float] = field(default_factory=dict)  # every car, after this step
+    present: dict[str, bool] = field(default_factory=dict)  # parked during this step
 
 
 @dataclass(frozen=True)
@@ -89,7 +91,15 @@ def run_simulation(
             raise SimulationError(k, violations)
         for ev_id, power_kw in allocation.items():
             states[ev_id].apply_charging(power_kw, dt_h)
-        result.steps.append(StepRecord(k=k, allocation_kw=allocation, supply=supply))
+        result.steps.append(
+            StepRecord(
+                k=k,
+                allocation_kw=allocation,
+                supply=supply,
+                soc_pct={ev_id: st.soc_pct for ev_id, st in states.items()},
+                present={ev_id: k in windows[ev_id] for ev_id in states},
+            )
+        )
 
     for spec in specs:
         st = states[spec.ev_id]
