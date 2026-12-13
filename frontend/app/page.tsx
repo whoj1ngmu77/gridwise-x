@@ -86,7 +86,7 @@ export default function Home() {
                    textDecoration: "none", color: "#e2e8f0", border: "1px solid rgba(167,139,250,0.5)",
                    background: "rgba(167,139,250,0.12)" }}
         >
-          📘 How it works · curriculum · terms
+          📘 How it works · concepts · tech stack
         </Link>
         <Controls params={params} setParams={setParams} onRun={() => run.start(params)} status={run.status} />
         <div style={{ overflowY: "auto", display: "flex", flexDirection: "column", gap: 12, flex: 1 }}>

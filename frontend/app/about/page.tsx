@@ -1,4 +1,4 @@
-// "How it works" page: the project in plain words, the curriculum mapping, a step-by-step
+// "How it works" page: the project in plain words, the AI/ML concepts applied, the tech stack, a step-by-step
 // walk-through of one run, and a glossary of every term the simulator shows.
 // Result numbers are copied from data/experiments/*.txt and are SIMULATED.
 
@@ -35,7 +35,8 @@ const h2: React.CSSProperties = {
 
 const NAV = [
   ["simple", "In simple words"],
-  ["curriculum", "Curriculum map"],
+  ["concepts", "Concepts applied"],
+  ["stack", "Tech stack"],
   ["steps", "Step by step"],
   ["terms", "Terms"],
   ["results", "Results"],
@@ -48,83 +49,32 @@ const PARTS = [
   ["🤖", "Agents", "EV, Prediction, Solar and Grid Guardian agents talk to a Coordinator; unsafe plans are rejected."],
 ];
 
-type Status = "Applied" | "Related" | "Not used";
-const STATUS_COLOR: Record<Status, string> = { Applied: C.green, Related: C.amber, "Not used": "#64748b" };
+const CONCEPTS: [string, string][] = [
+  ["Intelligent agents", "Five agents with one job each (EV, Prediction, Renewable, Grid Guardian, Coordinator) that exchange typed messages."],
+  ["Utility-based agent", "The Coordinator picks the plan with the best utility: least unmet energy first, then fairness, grid energy and peak."],
+  ["Goal-based agents", "Every EV agent has a goal — reach its target charge before its driver leaves — and reports how much slack (laxity) it has."],
+  ["Simple reflex agent", "The Grid Guardian applies condition → action rules: every limit satisfied → approve, any violation → reject and fall back."],
+  ["Task environment analysis", "Partially observable (true departure hidden), stochastic, sequential, dynamic, discrete-time and multi-agent."],
+  ["Optimisation as search", "A linear program searches all feasible charging schedules for the best one; the simplex solver climbs to the optimum."],
+  ["Supervised learning — regression", "Predicts how long each driver will really stay, learned from 5,000 labelled sessions."],
+  ["Random forest & decision trees", "200 trees averaged into one prediction; permutation importance shows which inputs matter."],
+  ["Data preprocessing", "Feature selection, a log-ratio target, and separate train / calibration / test sets."],
+  ["Controlling overfitting", "Minimum leaf size, evaluation on unseen data, and tuning on one set of scenarios while judging on a fresh set."],
+  ["Uncertainty quantification", "Conformal prediction turns one guess into a time window that is right about 90 % of the time."],
+  ["Demand side management", "EV charging load is shifted and shared to stay under a 20 kW grid limit."],
+  ["Renewable energy integration", "15 kW of solar is used first; the grid only covers what is left, with no export."],
+  ["Battery management", "State of charge, AC/DC charging efficiency, charger and vehicle power limits, and no overcharging."],
+  ["Demand forecasting", "Forecasting when each car's demand disappears (its departure) drives the whole schedule."],
+  ["Fault detection & safe fallback", "Any electrical violation is caught before it is applied and replaced by a safe EDF schedule, and logged."],
+];
 
-const MODULES: { m: string; title: string; items: [string, Status, string][] }[] = [
-  {
-    m: "Module 1",
-    title: "Introduction to AI",
-    items: [
-      ["Agents: structure, behaviour, rationality", "Applied",
-        "Five agents, each with one job, exchanging typed messages; the Coordinator acts rationally by choosing the plan with the best objective value."],
-      ["Environment and its properties", "Applied",
-        "Partially observable (true departure is hidden), stochastic (drivers are noisy), sequential, dynamic, discrete-time (5-min steps) and multi-agent."],
-      ["Simple reflex agents", "Applied",
-        "Grid Guardian: condition → action rule (all limits E1–E4 OK → approve, else reject). EV Agent: warns when laxity < 0."],
-      ["Goal-based agents", "Applied", "Each EV has a goal: reach its target state of charge before it leaves."],
-      ["Utility-based agents", "Applied",
-        "The Coordinator maximises a utility (minimises a weighted cost: unmet energy ≫ fairness ≫ grid energy ≫ peak)."],
-    ],
-  },
-  {
-    m: "Module 2",
-    title: "Problem Solving and Search",
-    items: [
-      ["State space search", "Related",
-        "Each step the system state is (SoC of every car, time, deadlines); the planner searches for the best sequence of charging actions over the horizon."],
-      ["Local search / hill-climbing", "Related",
-        "The LP solver (simplex inside CBC) moves from corner to better corner of the feasible region; because an LP is convex, the local optimum is the global one."],
-      ["BFS, DFS, A*, alpha-beta", "Not used",
-        "The scheduling problem is continuous (kW values), so it is solved as an LP rather than by tree search."],
-    ],
-  },
-  {
-    m: "Module 3",
-    title: "Overview of Machine Learning",
-    items: [
-      ["Regression", "Applied", "Predicting how long a driver actually stays (a number), from arrival-time data."],
-      ["Supervised learning", "Applied", "Trained on 5,000 synthetic sessions where the true departure is known."],
-      ["Data preprocessing", "Applied",
-        "Feature choice (arrival hour, weekday, declared stay, energy), log-ratio target, separate train / calibration / test sets."],
-      ["Underfitting and overfitting", "Applied",
-        "Min 20 samples per leaf; tested on unseen data; the LP fix was tuned on scenarios 0–29 and judged only on fresh scenarios 1000–1099."],
-      ["Classification", "Related", "Not a model here, but the Grid Guardian's approve/reject is a rule-based two-class decision."],
-      ["Reinforcement learning", "Not used", "Planning uses an explicit model (LP) instead of learning by trial and error."],
-    ],
-  },
-  {
-    m: "Module 4",
-    title: "Supervised and Unsupervised Methods",
-    items: [
-      ["Random forest", "Applied", "200 decision trees averaged together predict the departure; permutation importance explains which inputs matter."],
-      ["Decision tree", "Applied", "The building block of the random forest."],
-      ["SVM, Naïve Bayes, linear/logistic regression, K-means, PCA", "Not used",
-        "Not needed for this problem; the random forest handles the non-linear driver behaviour."],
-    ],
-  },
-  {
-    m: "Module 5",
-    title: "AI & ML in Electrical Systems",
-    items: [
-      ["Demand side management", "Applied", "Shifting and sharing EV charging load under a 20 kW grid limit — the core of the project."],
-      ["Renewable energy integration", "Applied", "15 kW of solar is used first; grid only covers the rest (no export)."],
-      ["Battery management", "Applied", "State of charge, charging efficiency (AC 90 %, DC 93 %), charger/vehicle power limits, no overcharging."],
-      ["Load / generation forecasting", "Related",
-        "Forecasting when demand disappears (departure) is a form of demand forecasting; solar uses a simple persistence forecast."],
-      ["Fault identification", "Related", "The Grid Guardian detects any limit violation and triggers a safe fallback (rule-based, not ML)."],
-      ["EV motor control", "Not used", "The project is about charging, not driving."],
-    ],
-  },
-  {
-    m: "Module 6",
-    title: "Contemporary Issues",
-    items: [
-      ["Uncertainty quantification", "Applied", "Conformal prediction gives time windows that are right ~90 % of the time instead of a single guess."],
-      ["Responsible and reproducible AI", "Applied",
-        "Every result is labelled SIMULATED, the solver is pinned (D9), decisions are logged, and failures are reported honestly."],
-    ],
-  },
+const STACK: [string, string[]][] = [
+  ["Machine learning", ["Python 3.12", "scikit-learn (Random Forest, permutation importance)", "NumPy", "pandas"]],
+  ["Optimisation", ["PuLP (linear programming)", "CBC solver (pinned for reproducibility)", "HiGHS (optional)"]],
+  ["Backend & API", ["FastAPI", "Uvicorn", "Pydantic (typed agent messages)", "REST + WebSocket streaming"]],
+  ["Frontend", ["Next.js 16 (App Router, Turbopack)", "React 19", "TypeScript"]],
+  ["3D visualisation", ["Three.js", "React Three Fiber", "drei (sky, shadows, camera controls)"]],
+  ["Quality & tooling", ["pytest (180+ tests)", "Ruff", "ESLint", "conda", "Git & GitHub"]],
 ];
 
 const STEPS = [
@@ -249,31 +199,34 @@ export default function About() {
           </div>
         </Section>
 
-        <Section
-          id="curriculum"
-          title="Curriculum concepts used"
-          sub="AI and ML for Electrical Systems — what each module contributes. Honest labels: Applied = implemented in the code; Related = conceptually connected; Not used = not part of this project."
-        >
-          <div style={{ display: "flex", gap: 14, marginBottom: 14, fontSize: 13 }}>
-            {(Object.keys(STATUS_COLOR) as Status[]).map((s) => (
-              <span key={s} style={{ color: STATUS_COLOR[s] }}>● {s}</span>
+        <Section id="concepts" title="AI & ML concepts applied" sub="What is actually implemented in the code.">
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: 12 }}>
+            {CONCEPTS.map(([name, how]) => (
+              <div key={name} style={{ ...card, padding: 16, display: "flex", gap: 12 }}>
+                <span style={{ color: C.green, fontWeight: 800 }}>✓</span>
+                <div>
+                  <div style={{ fontWeight: 700 }}>{name}</div>
+                  <div style={{ color: C.muted, fontSize: 14 }}>{how}</div>
+                </div>
+              </div>
             ))}
           </div>
-          <div style={{ display: "grid", gap: 14 }}>
-            {MODULES.map((mod) => (
-              <div key={mod.m} style={card}>
-                <div style={{ fontWeight: 800, marginBottom: 10 }}>
-                  <span style={{ color: C.violet }}>{mod.m}</span> · {mod.title}
+        </Section>
+
+        <Section id="stack" title="Tech stack">
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 12 }}>
+            {STACK.map(([layer, tools]) => (
+              <div key={layer} style={{ ...card, padding: 16 }}>
+                <div style={{ fontWeight: 800, color: C.violet, marginBottom: 8 }}>{layer}</div>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                  {tools.map((t) => (
+                    <span key={t} style={{ fontSize: 12, padding: "3px 9px", borderRadius: 999,
+                                           border: "1px solid rgba(34,211,238,0.35)",
+                                           background: "rgba(34,211,238,0.08)", color: C.text }}>
+                      {t}
+                    </span>
+                  ))}
                 </div>
-                {mod.items.map(([concept, status, how]) => (
-                  <div key={concept} style={{ display: "grid", gridTemplateColumns: "230px 90px 1fr", gap: 12,
-                                               padding: "8px 0", borderTop: "1px solid rgba(148,163,184,0.1)",
-                                               fontSize: 14 }}>
-                    <div style={{ fontWeight: 600 }}>{concept}</div>
-                    <div style={{ color: STATUS_COLOR[status], fontSize: 12, fontWeight: 700 }}>{status}</div>
-                    <div style={{ color: C.muted }}>{how}</div>
-                  </div>
-                ))}
               </div>
             ))}
           </div>
