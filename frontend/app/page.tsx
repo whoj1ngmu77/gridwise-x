@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { useState } from "react";
 
 import { AgentLog, CarTable, Controls } from "../components/Panel";
@@ -79,6 +80,14 @@ export default function Home() {
       </section>
       <aside style={{ display: "flex", flexDirection: "column", gap: 12, padding: 14, overflow: "hidden",
                       borderLeft: "1px solid rgba(148,163,184,0.12)" }}>
+        <Link
+          href="/about"
+          style={{ textAlign: "center", padding: 9, borderRadius: 10, fontWeight: 700, fontSize: 13,
+                   textDecoration: "none", color: "#e2e8f0", border: "1px solid rgba(167,139,250,0.5)",
+                   background: "rgba(167,139,250,0.12)" }}
+        >
+          📘 How it works · curriculum · terms
+        </Link>
         <Controls params={params} setParams={setParams} onRun={() => run.start(params)} status={run.status} />
         <div style={{ overflowY: "auto", display: "flex", flexDirection: "column", gap: 12, flex: 1 }}>
           <CarTable evs={run.evs} frame={run.frame} prediction={run.prediction} done={run.done} meta={run.meta} />
