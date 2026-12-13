@@ -3,9 +3,9 @@
 // Daylight, futuristic charging hub. Every moving/glowing part is driven by streamed frames only;
 // the city, trees and canopy are static decoration.
 
-import { ContactShadows, Html, OrbitControls, Sky } from "@react-three/drei";
+import { ContactShadows, OrbitControls, Sky } from "@react-three/drei";
 import { Canvas, useFrame } from "@react-three/fiber";
-import { useMemo, useRef } from "react";
+import { useCallback, useMemo, useRef } from "react";
 import * as THREE from "three";
 
 import type { Car, EVSpec, Frame } from "../lib/types";
@@ -156,7 +156,7 @@ function City() {
   const towers = useMemo(() => {
     const out: { x: number; z: number; w: number; h: number; d: number; glass: boolean }[] = [];
     let s = 7;
-    const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+    const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
     for (let i = 0; i < 22; i++) {
       out.push({
         x: -60 + i * 5.5 + rnd() * 2,
@@ -207,8 +207,11 @@ function City() {
   );
 }
 
-function Vehicle({ x, id, car }: { x: number; id: string; car: Car }) {
+type PlaceLabel = (id: string, sx: number, sy: number, show: boolean) => void;
+
+function Vehicle({ x, id, car, place }: { x: number; id: string; car: Car; place: PlaceLabel }) {
   const group = useRef<THREE.Group>(null);
+  const anchor = useRef(new THREE.Vector3());
   const body = useRef<THREE.MeshStandardMaterial>(null);
   const cable = useRef<THREE.MeshStandardMaterial>(null);
   const tmp = useRef(new THREE.Color());
@@ -219,6 +222,14 @@ function Vehicle({ x, id, car }: { x: number; id: string; car: Car }) {
     const targetZ = car.present ? 0.2 : AWAY_Z;
     g.position.z = THREE.MathUtils.damp(g.position.z, targetZ, 3, dt);
     g.visible = g.position.z < 6; // hidden once it has rolled out of the bay
+    // Project the label anchor to screen pixels; the parent moves the DOM label there.
+    const v = anchor.current.set(x, 2.1, g.position.z).project(state.camera);
+    place(
+      id,
+      (v.x * 0.5 + 0.5) * state.size.width,
+      (-v.y * 0.5 + 0.5) * state.size.height,
+      g.visible && car.present && v.z < 1,
+    );
     if (body.current) body.current.color.copy(socColor(car.soc_pct, tmp.current));
     if (cable.current) {
       const on = car.present && car.power_kw > 0.05;
@@ -267,27 +278,6 @@ function Vehicle({ x, id, car }: { x: number; id: string; car: Car }) {
             <meshStandardMaterial color="#111827" roughness={0.6} />
           </mesh>
         ))}
-        <Html position={[0, 1.95, 0]} center distanceFactor={12}>
-          <div
-            style={{
-              opacity: car.present ? 1 : 0,
-              background: "rgba(255,255,255,0.85)",
-              border: "1px solid rgba(15,23,42,0.12)",
-              boxShadow: "0 2px 8px rgba(15,23,42,0.15)",
-              borderRadius: 8,
-              padding: "2px 8px",
-              color: "#0f172a",
-              fontSize: 12,
-              whiteSpace: "nowrap",
-              textAlign: "center",
-            }}
-          >
-            <b>{id}</b> {car.soc_pct.toFixed(0)}%
-            <div style={{ color: car.power_kw > 0.05 ? "#0891b2" : "#94a3b8", fontWeight: 600 }}>
-              {car.power_kw.toFixed(1)} kW
-            </div>
-          </div>
-        </Html>
       </group>
     </>
   );
@@ -312,41 +302,87 @@ export default function LotScene({
   const grid = frame ? frame.grid_kw / gridMax : 0;
   const solar = frame ? frame.solar_kw / solarMax : 0;
 
+  // Car labels are plain DOM elements moved every frame. (drei's <Html> creates extra React
+  // roots and crashed in dev with "removeChild" / "synchronously unmount a root" errors.)
+  const labels = useRef<Record<string, HTMLDivElement | null>>({});
+  const place = useCallback<PlaceLabel>((id, sx, sy, show) => {
+    const el = labels.current[id];
+    if (!el) return;
+    el.style.display = show ? "block" : "none";
+    if (show) el.style.transform = `translate(${sx}px, ${sy}px) translate(-50%, -100%)`;
+  }, []);
+
   return (
-    <Canvas shadows camera={{ position: [4, 6, 21], fov: 50 }} dpr={[1, 2]}>
-      <Sky sunPosition={SUN} turbidity={4} rayleigh={0.6} mieCoefficient={0.004} />
-      <fog attach="fog" args={["#cfe3f5", 35, 85]} />
-      <hemisphereLight args={["#e0f2fe", "#94a3b8", 0.9]} />
-      <directionalLight
-        position={SUN}
-        intensity={2.2}
-        color="#fff7ed"
-        castShadow
-        shadow-mapSize={[2048, 2048]}
-        shadow-camera-left={-25}
-        shadow-camera-right={25}
-        shadow-camera-top={25}
-        shadow-camera-bottom={-25}
-        shadow-camera-far={150}
-      />
-      <Ground />
-      <City />
-      <Canopy solar={solar} />
-      <Substation grid={grid} />
-      {BAY_X.map((x, i) => (
-        <Bay key={x} x={x} type={types[i]} />
-      ))}
-      {frame &&
-        ordered.map((spec, i) => (
-          <Vehicle key={spec.ev_id} x={BAY_X[i]} id={spec.ev_id} car={frame.cars[spec.ev_id]} />
+    <div style={{ position: "absolute", inset: 0 }}>
+      <Canvas shadows camera={{ position: [4, 6, 21], fov: 50 }} dpr={[1, 2]}>
+        <Sky sunPosition={SUN} turbidity={4} rayleigh={0.6} mieCoefficient={0.004} />
+        <fog attach="fog" args={["#cfe3f5", 35, 85]} />
+        <hemisphereLight args={["#e0f2fe", "#94a3b8", 0.9]} />
+        <directionalLight
+          position={SUN}
+          intensity={2.2}
+          color="#fff7ed"
+          castShadow
+          shadow-mapSize={[2048, 2048]}
+          shadow-camera-left={-25}
+          shadow-camera-right={25}
+          shadow-camera-top={25}
+          shadow-camera-bottom={-25}
+          shadow-camera-far={150}
+        />
+        <Ground />
+        <City />
+        <Canopy solar={solar} />
+        <Substation grid={grid} />
+        {BAY_X.map((x, i) => (
+          <Bay key={x} x={x} type={types[i]} />
         ))}
-      <ContactShadows position={[0, 0.05, 0]} scale={30} opacity={0.35} blur={2.5} far={6} />
-      <OrbitControls
-        target={[1, 1.8, -2]}
-        maxPolarAngle={Math.PI / 2.15}
-        minDistance={8}
-        maxDistance={40}
-      />
-    </Canvas>
+        {frame &&
+          ordered.map((spec, i) => (
+            <Vehicle
+              key={spec.ev_id}
+              x={BAY_X[i]}
+              id={spec.ev_id}
+              car={frame.cars[spec.ev_id]}
+              place={place}
+            />
+          ))}
+        <ContactShadows position={[0, 0.05, 0]} scale={30} opacity={0.35} blur={2.5} far={6} />
+        <OrbitControls target={[1, 1.8, -2]} maxPolarAngle={Math.PI / 2.15} minDistance={8} maxDistance={40} />
+      </Canvas>
+      {frame &&
+        ordered.map((spec) => {
+          const car = frame.cars[spec.ev_id];
+          return (
+            <div
+              key={spec.ev_id}
+              ref={(el) => {
+                labels.current[spec.ev_id] = el;
+              }}
+              style={{
+                position: "absolute",
+                left: 0,
+                top: 0,
+                display: "none",
+                pointerEvents: "none",
+                background: "rgba(255,255,255,0.88)",
+                border: "1px solid rgba(15,23,42,0.12)",
+                boxShadow: "0 2px 8px rgba(15,23,42,0.15)",
+                borderRadius: 8,
+                padding: "2px 8px",
+                color: "#0f172a",
+                fontSize: 12,
+                whiteSpace: "nowrap",
+                textAlign: "center",
+              }}
+            >
+              <b>{spec.ev_id}</b> {car.soc_pct.toFixed(0)}%
+              <div style={{ color: car.power_kw > 0.05 ? "#0891b2" : "#94a3b8", fontWeight: 600 }}>
+                {car.power_kw.toFixed(1)} kW
+              </div>
+            </div>
+          );
+        })}
+    </div>
   );
 }
