@@ -35,6 +35,7 @@ const h2: React.CSSProperties = {
 
 const NAV = [
   ["simple", "In simple words"],
+  ["agents", "Agents"],
   ["concepts", "Concepts applied"],
   ["stack", "Tech stack"],
   ["steps", "Step by step"],
@@ -48,6 +49,42 @@ const PARTS = [
   ["🧮", "Optimizer", "A linear program plans who charges when, using the early end of that window."],
   ["🤖", "Agents", "EV, Prediction, Solar and Grid Guardian agents talk to a Coordinator; unsafe plans are rejected."],
 ];
+
+type Agent = { icon: string; name: string; kind: string; sees: string; does: string; says?: string };
+
+const AGENTS: Agent[] = [
+  {
+    icon: "🚗", name: "EV Agent (one per car)", kind: "Goal-based agent",
+    sees: "Its own car: battery state of charge, target, charger limit and its deadline.",
+    does: "Reports how much energy is still needed and its laxity — the spare minutes before it would be too late even at full power. Raises a warning when laxity goes negative.",
+    says: "EV-1 cannot finish by its conservative deadline: laxity -12.0 min, 3.40 kWh still needed",
+  },
+  {
+    icon: "🔮", name: "Prediction Agent", kind: "Learning agent (ML model)",
+    sees: "Only what is known at arrival: arrival hour, weekday, declared stay and energy needed — never the real departure.",
+    does: "Runs the Random Forest + conformal model once per car and returns a 90 % departure window (early, likely, late). If no calibrated model exists it falls back to a wide default window and flags it.",
+    says: "EV-2 still parked past its estimate: tau->nu, nu->horizon",
+  },
+  {
+    icon: "☀️", name: "Renewable Agent", kind: "Reporting agent",
+    sees: "The solar plant.",
+    does: "Reports how much solar power is available this step (a fixed 15 kW profile in this version) so the plan uses solar before grid.",
+  },
+  {
+    icon: "🧠", name: "Coordinator", kind: "Utility-based agent",
+    sees: "Every message above, plus the 20 kW grid limit.",
+    does: "Turns windows into deadlines, solves the LP every 5 minutes for the best charging plan, sends it to the Guardian, and switches to the EDF backup if the LP fails or the plan is rejected. Logs every decision with real numbers.",
+    says: "LP Optimal in 3 ms: EV-3 22.0 kW, EV-5 13.0 kW; grid 20.0 kW, solar 15.0 of 15.0 kW",
+  },
+  {
+    icon: "🛡️", name: "Grid Guardian", kind: "Simple reflex agent",
+    sees: "The proposed plan.",
+    does: "Checks four electrical rules before anything is applied — E1 charger/vehicle limits, E2 power balance, E3 grid 0–20 kW with no export, E4 solar ≤ available — then approves, or rejects with the reasons.",
+    says: "approved: E1-E4 satisfied",
+  },
+];
+
+const FLOW = ["🚗 EV Agents", "🔮 Prediction", "☀️ Renewable", "🧠 Coordinator", "🛡️ Grid Guardian", "⚡ Chargers"];
 
 const CONCEPTS: [string, string][] = [
   ["Intelligent agents", "Five agents with one job each (EV, Prediction, Renewable, Grid Guardian, Coordinator) that exchange typed messages."],
@@ -194,6 +231,41 @@ export default function About() {
                 <div style={{ fontSize: 26 }}>{icon}</div>
                 <div style={{ fontWeight: 700, margin: "6px 0 4px" }}>{name}</div>
                 <div style={{ color: C.muted, fontSize: 14 }}>{text}</div>
+              </div>
+            ))}
+          </div>
+        </Section>
+
+        <Section id="agents" title="The agents and what each one does" sub="Every 5 minutes they exchange typed messages; every log line is built from real values.">
+          <div style={{ ...card, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, marginBottom: 14,
+                        fontSize: 13 }}>
+            {FLOW.map((f, i) => (
+              <span key={f} style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <span style={{ padding: "4px 10px", borderRadius: 999, border: "1px solid rgba(167,139,250,0.4)",
+                               background: "rgba(167,139,250,0.1)" }}>{f}</span>
+                {i < FLOW.length - 1 && <span style={{ color: C.muted }}>{i < 2 ? "+" : "→"}</span>}
+              </span>
+            ))}
+          </div>
+          <div style={{ display: "grid", gap: 12 }}>
+            {AGENTS.map((a) => (
+              <div key={a.name} style={card}>
+                <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8 }}>
+                  <span style={{ fontSize: 24 }}>{a.icon}</span>
+                  <span style={{ fontWeight: 800 }}>{a.name}</span>
+                  <span style={{ fontSize: 12, color: C.cyan, border: "1px solid rgba(34,211,238,0.35)",
+                                 borderRadius: 999, padding: "1px 8px" }}>{a.kind}</span>
+                </div>
+                <div style={{ fontSize: 14, color: C.muted }}>
+                  <div><b style={{ color: C.text }}>Sees:</b> {a.sees}</div>
+                  <div style={{ marginTop: 4 }}><b style={{ color: C.text }}>Does:</b> {a.does}</div>
+                  {a.says && (
+                    <div style={{ marginTop: 8, fontFamily: "monospace", fontSize: 12, color: C.text,
+                                  background: "rgba(2,6,23,0.6)", borderRadius: 8, padding: "6px 10px" }}>
+                      <span style={{ color: C.muted }}>example log ▸ </span>{a.says}
+                    </div>
+                  )}
+                </div>
               </div>
             ))}
           </div>
