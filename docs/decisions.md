@@ -11,3 +11,4 @@
 | D7 | 2026-12-09 | Conformal scores on the log scale, |ln(y/ŷ)|, instead of spec A7's absolute |y − ŷ| | Same guarantee; absolute intervals were 3.6 h wide for 1 h shoppers and covered commuters only 78.5 % (coverage_sweep) |
 | D8 | 2026-12-09 | Energy-first LP weights by default (early 0.05, peak 0.1); spec weights kept as PEAK_AWARE_WEIGHTS | Peak shaving spreads charging toward deadlines and roughly doubled unmet energy under early departures (15-draw pilot, sigma 0.3); trade-off to be swept in Phase 6 |
 | D9 | 2026-12-09 | Pin the LP solver per experiment (CBC) and record it in every results row | LP optima are not unique; CBC and HiGHS chose different equal-cost schedules, giving slightly different pilot results |
+| D10 | 2026-12-13 | Plan C: freeze `LP-U+u2.0` (urgency term k/tau_i), chosen on seeds 0-29 at sigma 0.2 | Tuned before test data were seen; evaluated once on seeds 1000-1099 |

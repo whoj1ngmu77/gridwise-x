@@ -1,0 +1,25 @@
+[20/30] grid 20 kW, sigma 0.2, seed 19
+[21/30] grid 20 kW, sigma 0.2, seed 20
+[22/30] grid 20 kW, sigma 0.2, seed 21
+[23/30] grid 20 kW, sigma 0.2, seed 22
+[24/30] grid 20 kW, sigma 0.2, seed 23
+[25/30] grid 20 kW, sigma 0.2, seed 24
+[26/30] grid 20 kW, sigma 0.2, seed 25
+[27/30] grid 20 kW, sigma 0.2, seed 26
+[28/30] grid 20 kW, sigma 0.2, seed 27
+[29/30] grid 20 kW, sigma 0.2, seed 28
+[30/30] grid 20 kW, sigma 0.2, seed 29
+
+TUNING · sigma 0.2 · seeds 0-29 (SIMULATED) · ranked by unmet energy
+variant               unmet  EVs met %    vs LP-U (paired)          vs EDF
+LP-U+u2.0              8.66       82.0       -0.42 ± 0.54     +0.36 ± 0.60
+LP-U+u0.5              8.67       80.7       -0.41 ± 0.53     +0.37 ± 0.59
+LP-U+u0.1              8.67       80.7       -0.41 ± 0.53     +0.37 ± 0.59
+LP-U+u0.5-nofair       8.90       83.3       -0.18 ± 0.40     +0.60 ± 0.74
+LP-U+u2.0-nofair       9.01       84.0       -0.06 ± 0.32     +0.71 ± 0.71
+LP-U+u0.1-nofair       9.03       83.3       -0.05 ± 0.31     +0.73 ± 0.72
+LP-U                   9.08       77.3       +0.00 ± 0.00     +0.78 ± 0.66
+
+chosen (lowest unmet energy, ties -> more EVs met): LP-U+u2.0
+freeze it before testing:
+  python -m scripts.eval_extension LP-U+u2.0
